@@ -1,0 +1,4 @@
+[
+  {"kind":"box","rect":[127,171,116,62],"at":[80,58],"color":"gold","label":"Click the switch\nClicks pass through the overlay."},
+  {"kind":"oval","rect":[550,155,94,94],"at":[421,281],"color":"mint","label":"Watch the LED\nThe light follows the switch."}
+]

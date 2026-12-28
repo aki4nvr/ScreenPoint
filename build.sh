@@ -1,7 +1,11 @@
 #!/bin/bash
 set -eu
 cd "$(dirname "$0")"
-app="$HOME/Applications/ScreenPoint.app"
+if [ "$#" -gt 1 ] || { [ "$#" -eq 1 ] && [ "$1" != "--build-only" ]; }; then
+    echo "Usage: ./build.sh [--build-only]" >&2
+    exit 1
+fi
+app="$PWD/build/ScreenPoint.app"
 mkdir -p "$app/Contents/MacOS"
 cat > "$app/Contents/Info.plist" <<'PLIST'
 <?xml version="1.0" encoding="UTF-8"?>
@@ -19,6 +23,22 @@ cat > "$app/Contents/Info.plist" <<'PLIST'
 PLIST
 /usr/bin/swiftc -O -swift-version 5 Windows.swift Ink.swift main.swift -o "$app/Contents/MacOS/screenpoint"
 /usr/bin/codesign --force --sign - "$app"
-mkdir -p "$HOME/.local/bin"
+/usr/bin/codesign --verify --strict "$app"
+if [ "$#" -eq 1 ]; then exit 0; fi
+
+dest="$HOME/Applications/ScreenPoint.app"
 link="$HOME/.local/bin/screenpoint"
-if [ ! -e "$link" ] && [ ! -L "$link" ]; then ln -s "$app/Contents/MacOS/screenpoint" "$link"; fi
+binary="$dest/Contents/MacOS/screenpoint"
+if [ -L "$dest" ] || { [ -e "$dest" ] && [ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$dest/Contents/Info.plist" 2>/dev/null || true)" != local.screenpoint.guide ]; }; then
+    echo "Refusing to replace unrelated $dest" >&2
+    exit 1
+fi
+if { [ -L "$link" ] || [ -e "$link" ]; } && [ "$(readlink "$link" || true)" != "$binary" ]; then
+    echo "Another command exists at $link" >&2
+    exit 1
+fi
+mkdir -p "$HOME/Applications" "$HOME/.local/bin"
+/usr/bin/ditto "$app" "$dest"
+/usr/bin/codesign --verify --strict "$dest"
+if [ ! -L "$link" ]; then ln -s "$binary" "$link"; fi
+echo "Installed $link"
