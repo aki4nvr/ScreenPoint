@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <title>ScreenPoint</title>
+  <defs>
+    <radialGradient id="navy" cx="8%" cy="0%" r="110%">
+      <stop stop-color="#2c4c73"/>
+      <stop offset=".5" stop-color="#101f39"/>
+      <stop offset="1" stop-color="#060f24"/>
+    </radialGradient>
+    <linearGradient id="mint" x2=".55" y2="1">
+      <stop stop-color="#9cfff0"/>
+      <stop offset=".5" stop-color="#52f5ce"/>
+      <stop offset="1" stop-color="#0de0b8"/>
+    </linearGradient>
+    <linearGradient id="gold" x2=".6" y2="1">
+      <stop stop-color="#ffeb93"/>
+      <stop offset=".6" stop-color="#ffca56"/>
+      <stop offset="1" stop-color="#ffad18"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#navy)" d="M160 12H352C405 12 431 16 457 38S500 96 500 160V352C500 416 483 452 457 474S405 500 352 500H160C107 500 81 496 55 474S12 416 12 352V160C12 96 29 60 55 38S107 12 160 12Z"/>
+  <path d="M251 196A96 96 0 1 1 327 266.5" stroke="url(#mint)" stroke-width="34" stroke-linecap="round" fill="none"/>
+  <circle cx="344" cy="172" r="36" fill="url(#mint)"/>
+  <path fill="url(#gold)" d="M70 387C141 380 208 327 260 252L226 262C210 267 202 243 219 238L287 218C298 215 306 223 304 234L293 298C290 315 265 311 268 294L272 274C227 352 151 421 76 429C46 432 42 390 70 387Z"/>
+</svg>

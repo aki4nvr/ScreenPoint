@@ -7,5 +7,5 @@ if [ "$#" -eq 0 ] && [ ! -x "$HOME/.local/bin/screenpoint" ]; then
     exit 1
 fi
 mkdir -p build
-/usr/bin/swiftc -swift-version 5 Ink.swift examples/Switch.swift -o build/SwitchDemo
+/usr/bin/swiftc -O -whole-module-optimization -swift-version 5 Ink.swift examples/Switch.swift -o build/SwitchDemo
 exec ./build/SwitchDemo "$@"

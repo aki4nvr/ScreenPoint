@@ -28,10 +28,16 @@ final class Board: NSView {
       label.draw(at: CGPoint(x: x - label.size().width / 2, y: y))
     }
     fill(bounds, 0, 0x101A2A)
-    for x in stride(from: 12, to: 780, by: 20) {
-      for y in stride(from: 42, to: 380, by: 20) {
-        fill(CGRect(x: x, y: y, width: 2, height: 2), 1, 0x28364B)
+    if let ctx = NSGraphicsContext.current?.cgContext {
+      ctx.setFillColor(cgRGB(0x28364B))
+      var dots = [CGRect]()
+      dots.reserveCapacity(680)
+      for x in stride(from: 12, to: 780, by: 20) {
+        for y in stride(from: 42, to: 380, by: 20) {
+          dots.append(CGRect(x: x, y: y, width: 2, height: 2))
+        }
       }
+      ctx.fill(dots)
     }
     fill(CGRect(x: 0, y: 0, width: 780, height: 34), 0, 0x1E2B40)
     caption("ScreenPoint  /  Switch demo", x: 390, y: 9, size: 13, color: 0xC7D6EE)
@@ -61,25 +67,22 @@ final class Board: NSView {
 @main
 struct Demo {
   static func main() throws {
-    let app = NSApplication.shared
     let board = Board(frame: CGRect(x: 0, y: 0, width: 780, height: 380))
     let data = try Data(contentsOf: URL(fileURLWithPath: "examples/switch.json"))
     if CommandLine.arguments.count == 2 {
       // Render a synthetic example without reading any desktop pixels.
       let marks = try JSONDecoder().decode([Mark].self, from: data)
-      let scene = Scene(
-        id: "demo", pid: 0, window: 0, width: 780, height: 380, sourceW: 780, sourceH: 380,
-        seconds: 60, marks: marks)
-      let image = NSImage(size: board.bounds.size)
-      image.lockFocusFlipped(true)
-      board.draw(board.bounds)
-      paint(scene, in: board.bounds)
-      image.unlockFocus()
-      let bitmap = NSBitmapImageRep(data: image.tiffRepresentation!)!
-      try bitmap.representation(using: .png, properties: [:])!.write(
-        to: URL(fileURLWithPath: CommandLine.arguments[1]), options: .withoutOverwriting)
+      let png = renderPNG(size: board.bounds.size) { ctx in
+        NSGraphicsContext.saveGraphicsState()
+        NSGraphicsContext.current = NSGraphicsContext(cgContext: ctx, flipped: true)
+        board.draw(board.bounds)
+        NSGraphicsContext.restoreGraphicsState()
+        paint(marks, in: board.bounds, context: ctx)
+      }!
+      try png.write(to: URL(fileURLWithPath: CommandLine.arguments[1]), options: .withoutOverwriting)
       return
     }
+    let app = NSApplication.shared
     app.setActivationPolicy(.regular)
     let window = NSWindow(
       contentRect: board.bounds, styleMask: [.titled, .closable, .fullSizeContentView],
