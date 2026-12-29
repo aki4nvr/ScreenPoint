@@ -6,7 +6,8 @@ if [ "$#" -gt 1 ] || { [ "$#" -eq 1 ] && [ "$1" != "--build-only" ]; }; then
     exit 1
 fi
 app="$PWD/build/ScreenPoint.app"
-mkdir -p "$app/Contents/MacOS"
+mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
+cp assets/ScreenPoint.icns assets/MenuBarTemplate.svg "$app/Contents/Resources/"
 cat > "$app/Contents/Info.plist" <<'PLIST'
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -14,14 +15,15 @@ cat > "$app/Contents/Info.plist" <<'PLIST'
 <key>CFBundleExecutable</key><string>screenpoint</string>
 <key>CFBundleIdentifier</key><string>local.screenpoint.guide</string>
 <key>CFBundleName</key><string>ScreenPoint</string>
-<key>CFBundleVersion</key><string>1</string>
-<key>CFBundleShortVersionString</key><string>1.0</string>
+<key>CFBundleIconFile</key><string>ScreenPoint.icns</string>
+<key>CFBundleVersion</key><string>2</string>
+<key>CFBundleShortVersionString</key><string>0.1.1</string>
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>LSUIElement</key><true/>
 <key>NSHighResolutionCapable</key><true/>
 </dict></plist>
 PLIST
-/usr/bin/swiftc -O -swift-version 5 Windows.swift Ink.swift main.swift -o "$app/Contents/MacOS/screenpoint"
+/usr/bin/swiftc -O -whole-module-optimization -swift-version 5 Windows.swift Ink.swift main.swift -o "$app/Contents/MacOS/screenpoint"
 /usr/bin/codesign --force --sign - "$app"
 /usr/bin/codesign --verify --strict "$app"
 if [ "$#" -eq 1 ]; then exit 0; fi

@@ -2,7 +2,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 ./build.sh --build-only
-/usr/bin/swiftc -swift-version 5 Ink.swift tests/Marks.swift -o build/Checks
+/usr/bin/swiftc -swift-version 5 Windows.swift Ink.swift tests/Marks.swift -o build/Checks
 ./build/Checks
 p=build/ScreenPoint.app/Contents/MacOS/screenpoint
 "$p" --help | grep -q "screenpoint show"
