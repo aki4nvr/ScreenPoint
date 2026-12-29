@@ -52,6 +52,7 @@ touch "$dir/close"
 closed=$("$p" wait "$next" 4)
 echo "$closed"
 test "$(field state <<<"$closed")" = changed
+test "$(field change.reason <<<"$closed")" = disappeared
 test "$(field id <<<"$("$p" status)")" = "$next"
 "$p" clear "$next"
 test "$(field state <<<"$("$p" wait "$next" 1)")" = stopped

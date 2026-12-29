@@ -82,13 +82,19 @@ struct Checks {
     precondition(
       scene.visibleMarks(behind: [cover, CGRect(x: 0, y: 0, width: 30, height: 30)]).isEmpty)
     precondition(scene.visibleMarks(behind: []).count == 2)
+    precondition(scene.visibleMarks(behind: [cover]).first?.color == "mint")
     let base = Target(id: 1, pid: 22, name: "Test", rect: CGRect(origin: .zero, size: picker))
     let popup = Target(id: 2, pid: 22, name: "Test", rect: box, layer: 101)
     let unrelated = Target(id: 3, pid: 55, name: "Test", rect: box, layer: 101)
     let moved = Target(id: 1, pid: 22, name: "Test", rect: base.rect.offsetBy(dx: 23, dy: 20))
     let sheetWindow = Target(id: 4, pid: 22, name: "Test", rect: CGRect(origin: .zero, size: sheetSize))
     let resized = Target(id: 1, pid: 22, name: "Test", rect: sheetWindow.rect)
-    var follow = Follow(target: base, windows: [base])
+    func tracking(_ target: Target, shownIn windows: [Target]? = nil) -> Follow {
+      var step = Follow(id: target.id, pid: target.pid, width: target.width, height: target.height)
+      if let windows { step.didShow(in: windows) }
+      return step
+    }
+    var follow = tracking(base, shownIn: [base])
     for sample in [[popup, base], [base], [unrelated, moved], [unrelated, moved], [popup, base]] {
       precondition(follow.observe(sample) == nil)
     }
@@ -100,10 +106,18 @@ struct Checks {
       ([resized], GuideChange("resized", resized)),
       ([], GuideChange("disappeared")),
     ] {
-      var step = Follow(target: base, windows: [base])
+      var step = tracking(base, shownIn: [base])
       precondition(step.observe(list) == nil && step.observe(list) == expected)
     }
-    var covered = Follow(target: base, windows: [popup, base])
+    var dismissed = tracking(popup, shownIn: [popup, base])
+    precondition(dismissed.observe([base]) == nil)
+    precondition(dismissed.observe([base]) == GuideChange("disappeared"))
+    for (list, expected) in [([resized], GuideChange("resized", resized)), ([], GuideChange("disappeared"))] {
+      var unshown = tracking(base)
+      precondition(unshown.observe([popup, base]) == nil)
+      precondition(unshown.observe(list) == nil && unshown.observe(list) == expected)
+    }
+    var covered = tracking(base, shownIn: [popup, base])
     precondition(covered.observe([popup, base]) == nil)
     precondition(covered.observe([base]) == nil)
     precondition(covered.observe([base]) == GuideChange("uncovered", base))

@@ -114,7 +114,6 @@ func output(_ r: Receipt) { print(String(decoding: try! jsonEncoder.encode(r), a
 class Overlay: NSObject, NSApplicationDelegate {
   var panel: NSPanel!, status: NSStatusItem!, view = Canvas()
   var scene: Scene?, timeLeft = 0.0, deadline = Date.distantPast, last = Date(), showed = false
-  var since = Date()
   var state = "", frame: [Int] = [], count = -1
   var changed: FileStamp?
   var timer: Timer?
@@ -127,6 +126,7 @@ class Overlay: NSObject, NSApplicationDelegate {
       contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered,
       defer: false)
     panel.title = "ScreenPoint"
+    panel.animationBehavior = .none
     panel.isOpaque = false
     panel.backgroundColor = .clear
     panel.hasShadow = false
@@ -226,7 +226,8 @@ class Overlay: NSObject, NSApplicationDelegate {
         return
       }
       scene = next
-      follow = nil
+      follow = next.follow == true
+        ? Follow(id: next.window, pid: next.pid, width: next.width, height: next.height) : nil
       changed = m
       timeLeft = next.seconds
       deadline = now.addingTimeInterval(max(600, next.seconds * 2))
@@ -295,7 +296,7 @@ class Overlay: NSObject, NSApplicationDelegate {
       showed = true
     }
     if view.needsDisplay { view.displayIfNeeded() }
-    if scene.follow == true && follow == nil { follow = Follow(target: w, windows: list) }
+    follow?.didShow(in: list)
     update("shown", w.frame, holes.count)
   }
 }

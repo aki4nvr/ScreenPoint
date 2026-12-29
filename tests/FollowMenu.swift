@@ -8,18 +8,25 @@ struct FollowMenu {
       // Verify the actual overlay is above the menu at the same window bounds.
       let pid = Int(CommandLine.arguments[2])!
       let menuID = Int(CommandLine.arguments[3])!
-      let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements],
-        kCGNullWindowID) as! [[String: Any]]
-      let menu = list.first { $0[kCGWindowNumber as String] as? Int == menuID }!
-      let level = menu[kCGWindowLayer as String] as! Int
-      let bounds = menu[kCGWindowBounds as String] as! [String: CGFloat]
-      let above = list.prefix { $0[kCGWindowNumber as String] as? Int != menuID }
-      guard above.contains(where: {
-        $0[kCGWindowOwnerPID as String] as? Int == pid &&
-        $0[kCGWindowLayer as String] as? Int == level + 1 &&
-        $0[kCGWindowBounds as String] as? [String: CGFloat] == bounds
-      }) else { print("No matching overlay above menu"); exit(1) }
-      return
+      // Wait for WindowServer to present the exact bounds. A popup may also
+      // be dismissed externally while the test is running.
+      for _ in 0..<40 {
+        guard let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements],
+          kCGNullWindowID) as? [[String: Any]],
+          let menu = list.first(where: { $0[kCGWindowNumber as String] as? Int == menuID }),
+          let level = menu[kCGWindowLayer as String] as? Int,
+          let bounds = menu[kCGWindowBounds as String] as? [String: CGFloat]
+        else { print("Test menu closed before overlay verification"); exit(1) }
+        let above = list.prefix { $0[kCGWindowNumber as String] as? Int != menuID }
+        if above.contains(where: {
+          $0[kCGWindowOwnerPID as String] as? Int == pid &&
+          $0[kCGWindowLayer as String] as? Int == level + 1 &&
+          $0[kCGWindowBounds as String] as? [String: CGFloat] == bounds
+        }) { return }
+        usleep(25_000)
+      }
+      print("No matching overlay above menu")
+      exit(1)
     }
     let app = NSApplication.shared
     app.setActivationPolicy(.accessory)

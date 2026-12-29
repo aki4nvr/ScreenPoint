@@ -100,81 +100,48 @@ struct GuideChange: Codable, Equatable {
   }
 }
 
-// Arm only once the user can see the mark. Ignore unrelated apps, movement,
-// and one-frame popups. A change requests observation, never confirms a click.
+// Track target loss and resizing immediately. Start tracking front windows
+// once the mark is visible, so uncovering the first mark won't end the step.
 struct Follow {
-  let target: Target
-  private let originalFront: [Int]
-  private let originalFrontSet: Set<Int>?
+  private let id: Int, pid: Int, width: Int, height: Int
+  private var originalFront: Set<Int>?
   private var pending: GuideChange?
   private(set) var change: GuideChange?
 
-  init(target: Target, windows: [Target]) {
-    self.target = target
-    var ids = [Int]()
-    for w in windows {
-      if w.id == target.id { break }
-      if w.pid == target.pid && w.selectable && !ids.contains(w.id) {
-        ids.append(w.id)
-      }
-    }
-    originalFront = ids
-    originalFrontSet = ids.count > 8 ? Set(ids) : nil
+  init(id: Int, pid: Int, width: Int, height: Int) {
+    self.id = id
+    self.pid = pid
+    self.width = width
+    self.height = height
   }
 
-  @inline(__always)
-  private func isOriginalFront(_ id: Int) -> Bool {
-    if let set = originalFrontSet { return set.contains(id) }
-    return originalFront.contains(id)
+  mutating func didShow(in windows: [Target]) {
+    guard originalFront == nil else { return }
+    originalFront = Set(windows.prefix { $0.id != id }
+      .filter { $0.pid == pid && $0.selectable }.map(\.id))
+  }
+
+  private func detect(_ windows: [Target]) -> GuideChange? {
+    guard let index = windows.firstIndex(where: { $0.id == id && $0.pid == pid }) else {
+      return GuideChange("disappeared")
+    }
+    let current = windows[index]
+    if current.width != width || current.height != height {
+      return GuideChange("resized", current)
+    }
+    guard let originalFront else { return nil }
+    var remaining = originalFront
+    for w in windows[..<index] where w.pid == pid && w.selectable {
+      if remaining.remove(w.id) == nil {
+        return GuideChange(w.layer == 0 ? "window" : "popup", w)
+      }
+    }
+    return remaining.isEmpty ? nil : GuideChange("uncovered", current)
   }
 
   mutating func observe(_ windows: [Target]) -> GuideChange? {
     if let change { return change }
-    let frontCount = originalFront.count
-    var seenMask: UInt64 = 0
-    var seenOverflow: Set<Int>?
-    var foundTarget: Target?
-    var next: GuideChange?
-    for w in windows where w.pid == target.pid {
-      if w.id == target.id {
-        foundTarget = w
-        break
-      }
-      if w.selectable && !isOriginalFront(w.id) {
-        next = GuideChange(w.layer == 0 ? "window" : "popup", w)
-        break
-      }
-      if frontCount > 0 {
-        if frontCount <= 64 {
-          if let idx = originalFront.firstIndex(of: w.id) {
-            seenMask |= (UInt64(1) << idx)
-          }
-        } else if isOriginalFront(w.id) {
-          if seenOverflow == nil { seenOverflow = Set<Int>(minimumCapacity: frontCount) }
-          seenOverflow!.insert(w.id)
-        }
-      }
-    }
-    if next == nil {
-      if let current = foundTarget {
-        if current.width != target.width || current.height != target.height {
-          next = GuideChange("resized", current)
-        } else if frontCount > 0 {
-          let allPresent: Bool
-          if frontCount <= 64 {
-            let fullMask = frontCount == 64 ? UInt64.max : (UInt64(1) << frontCount) - 1
-            allPresent = seenMask == fullMask
-          } else {
-            allPresent = (seenOverflow?.count ?? 0) == frontCount
-          }
-          if !allPresent {
-            next = GuideChange("uncovered", current)
-          }
-        }
-      } else {
-        next = GuideChange("disappeared")
-      }
-    }
+    let next = detect(windows)
     if next == pending { change = next }
     pending = next
     return change

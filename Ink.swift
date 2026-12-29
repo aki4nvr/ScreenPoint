@@ -129,9 +129,13 @@ struct Scene: Codable {
 
   func visibleMarks(behind holes: [CGRect]) -> [Mark] {
     if holes.isEmpty { return marks }
-    return marks.filter { mark in
-      guard let target = mark.targetPoint else { return true }
-      return !holes.contains { $0.contains(target) }
+    return marks.enumerated().compactMap { index, mark in
+      if let target = mark.targetPoint, holes.contains(where: { $0.contains(target) }) {
+        return nil
+      }
+      var visible = mark
+      if visible.color == nil { visible.color = palette[index % palette.count] }
+      return visible
     }
   }
 }
@@ -159,7 +163,6 @@ let inks = [
   "gold": 0xFFCA56, "mint": 0x52F5CE, "blue": 0x82CFFF, "pink": 0xFF85B5, "red": 0xFF7761,
   "white": 0xFFFFFF,
 ]
-let dark = rgb(0x101927)
 private let darkStrokeCG = cgRGB(0x101927, alpha: 0.78)
 private let darkBubbleCG = cgRGB(0x101927, alpha: 0.97)
 private let whiteCG = cgRGB(0xFFFFFF, alpha: 1)
@@ -193,7 +196,8 @@ private let bodyAttrs: [NSAttributedString.Key: Any] = [
 ]
 private let defaultStyle = InkStyle(0xFFCA56)
 private let stylesByName: [String: InkStyle] = inks.mapValues { InkStyle($0) }
-private let paletteStyles: [InkStyle] = ["gold", "mint", "blue", "pink"].map {
+private let palette = ["gold", "mint", "blue", "pink"]
+private let paletteStyles: [InkStyle] = palette.map {
   stylesByName[$0] ?? defaultStyle
 }
 
@@ -490,11 +494,6 @@ private struct PreparedScene {
 
 func paint(_ marks: [Mark], in bounds: CGRect, context ctx: CGContext) {
   PreparedScene.build(marks, in: bounds).draw(in: ctx)
-}
-
-func paint(_ marks: [Mark], in bounds: CGRect) {
-  guard let ctx = NSGraphicsContext.current?.cgContext else { return }
-  paint(marks, in: bounds, context: ctx)
 }
 
 func mainDisplayScale() -> CGFloat {
