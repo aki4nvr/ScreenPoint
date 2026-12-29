@@ -262,7 +262,9 @@ class Overlay: NSObject, NSApplicationDelegate {
     }
     let rect = w.rect
     var holes = [CGRect]()
-    for front in list.prefix(idx) where front.layer == 0 || front.pid == scene.pid {
+    // Only walkthrough events are process-specific. Any foreground window
+    // returned by Target.visible can obscure a mark, including another app's menu.
+    for front in list.prefix(idx) {
       let overlap = rect.intersection(front.rect)
       if overlap.isNull || overlap.isEmpty { continue }
       if overlap == rect {

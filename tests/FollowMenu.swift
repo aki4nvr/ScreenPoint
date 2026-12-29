@@ -30,6 +30,26 @@ struct FollowMenu {
     }
     let app = NSApplication.shared
     app.setActivationPolicy(.accessory)
+    let dir = URL(fileURLWithPath: CommandLine.arguments[1])
+    nonisolated func signal(_ name: String) -> Bool {
+      FileManager.default.fileExists(atPath: dir.appendingPathComponent(name).path)
+    }
+    if CommandLine.arguments.last == "cover" {
+      // From another process, cover the mark's center but leave its label exposed.
+      let panel = NSPanel(
+        contentRect: CGRect(x: 310, y: 290, width: 120, height: 72),
+        styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+      panel.level = .floating
+      panel.hidesOnDeactivate = false
+      panel.animationBehavior = .none
+      panel.orderFrontRegardless()
+      let end = Date().addingTimeInterval(8)
+      while !signal("uncover") && !signal("stop") && Date() < end {
+        RunLoop.current.run(until: Date().addingTimeInterval(0.05))
+      }
+      panel.orderOut(nil)
+      return
+    }
     let window = NSWindow(
       contentRect: CGRect(x: 240, y: 140, width: 420, height: 300),
       styleMask: [.borderless], backing: .buffered, defer: false)
@@ -38,10 +58,6 @@ struct FollowMenu {
     let menu = NSMenu()
     menu.addItem(withTitle: "ScreenPoint Test", action: nil, keyEquivalent: "")
     menu.addItem(withTitle: "Next step", action: nil, keyEquivalent: "")
-    let dir = URL(fileURLWithPath: CommandLine.arguments[1])
-    nonisolated func signal(_ name: String) -> Bool {
-      FileManager.default.fileExists(atPath: dir.appendingPathComponent(name).path)
-    }
     try! String(window.windowNumber).write(
       to: dir.appendingPathComponent("window"), atomically: true, encoding: .utf8)
     let end = Date().addingTimeInterval(20)

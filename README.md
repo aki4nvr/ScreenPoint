@@ -94,13 +94,13 @@ screenpoint wait "$id" 10
 - On `timeout`, the step stays active. In-window menus, page changes and dialogs in another process may require a fresh observation by the assistant's authorized UI tool. The CLI cannot wake an assistant after its turn ends.
 - On `stopped`, the step was replaced or ended. Stop following. Use `clear "$id"` to clear only that step. Only the current step and its change are kept until replacement or normal shutdown.
 
-Run `./tests/live-follow.sh` after `./test.sh` with no guide active to test a real AppKit popup and the overlay above it.
+Run `./tests/live-follow.sh` after `./test.sh` with no guide active to test occlusion by a second process and the overlay above a real AppKit popup.
 
 ## Privacy and limits
 
 - ScreenPoint reads window geometry, owner names, process IDs and stacking order. It does not capture screen pixels, control other apps, monitor input or send data over the network. Separate assistant tools have their own permissions.
 - Labels and status are stored temporarily in `~/Library/Caches/local.screenpoint.guide`. Normal shutdown removes the current files. Avoid sensitive labels.
-- One set is shared per user. The overlay clips around ordinary windows in front. Floating panels and full-screen Spaces may behave differently. `covered` and `window-hidden` pause display. `resized-recapture` means the window size changed. Re-measure after scrolling, navigating, resizing or changing the layout.
+- One set is shared per user. The overlay clips around detected windows, floating panels and menus in front, including those from other apps. Custom window levels and full-screen Spaces may behave differently. `covered` and `window-hidden` pause display. `resized-recapture` means the window size changed. Re-measure after scrolling, navigating, resizing or changing the layout.
 
 ## Development
 

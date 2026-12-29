@@ -6,11 +6,23 @@ p="$PWD/build/ScreenPoint.app/Contents/MacOS/screenpoint"
 test "$("$p" status)" = idle || { echo "An active guide is in use"; exit 1; }
 dir="$(mktemp -d)"
 field() { /usr/bin/plutil -extract "$1" raw -o - -; }
+expect_state() {
+  local receipt
+  for i in {1..30}; do
+    receipt=$("$p" status)
+    test "$(field id <<<"$receipt")" = "$id" || return 1
+    if test "$(field state <<<"$receipt")" = "$1"; then return 0; fi
+    sleep 0.1
+  done
+  echo "Expected $1, got $receipt" >&2
+  return 1
+}
 cleanup() {
   if [ -n "${next:-${id:-}}" ]; then "$p" clear "${next:-$id}" >/dev/null 2>&1 || true; fi
   touch "$dir/stop"
+  if [ -n "${cover:-}" ]; then wait "$cover" || true; fi
   if [ -n "${fixture:-}" ]; then wait "$fixture" || true; fi
-  rm -f "$dir"/{window,open,close,stop,FollowMenu}
+  rm -f "$dir"/{window,open,close,stop,uncover,FollowMenu}
   rmdir "$dir"
 }
 trap cleanup EXIT
@@ -24,11 +36,19 @@ for i in {1..40}; do
   sleep 0.1
 done
 "$p" windows "$target" | grep -q "420x300"
-mark='[{"kind":"oval","rect":[80,90,100,48]}]'
+mark='[{"kind":"oval","rect":[80,90,100,48],"at":[240,90],"label":"Target"}]'
 first=$("$p" show "$target" 420 300 15 --follow <<<"$mark")
 echo "$first"
 id=$(field id <<<"$first")
 test "$(field state <<<"$first")" = shown
+"$dir/FollowMenu" "$dir" cover &
+cover=$!
+expect_state target-covered
+touch "$dir/uncover"
+wait "$cover"
+unset cover
+expect_state shown
+echo 'Cross-process panel occlusion and recovery passed.'
 test "$(field state <<<"$("$p" wait "$id" 1)")" = timeout
 touch "$dir/open"
 popup=$("$p" wait "$id" 4)
